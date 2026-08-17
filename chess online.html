@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiplayer Chess & 10-Game Arcade Collection (Secure)</title>
+    <!-- Tailwind CSS for clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chess.js for game rules and move validation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <!-- Chessboard.js CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <!-- jQuery (required by chessboard.js) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Chessboard.js JS -->
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+</head>
+<body class="bg-slate-900 text-white font-sans min-h-screen flex flex-col items-center justify-start p-4">
+
+    <!-- Account Modal / Overlay -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-2xl w-full max-w-md flex flex-col gap-4 text-center">
+            <h2 class="text-2xl font-extrabold text-indigo-400">Welcome to Chess & Arcade</h2>
+            <p class="text-slate-400 text-sm">Create an account, sign in with Google to save your leaderboard stats, or jump right in as a guest.</p>
+            
+            <!-- Google Sign In Button -->
+            <button id="google-btn" class="bg-white hover:bg-slate-100 text-slate-900 font-semibold py-3 px-4 rounded-lg transition text-sm flex items-center justify-center gap-3 shadow">
+                <svg class="w-5 h-5" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.19v3.15C3.17 21.31 7.23 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.19C.43 8.13 0 9.87 0 11.7s.43 3.57 1.19 5.1l4.08-2.56z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.69 1.19 6.6l4.08 3.15c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                </svg>
+                Continue with Google
+            </button>
+
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-slate-700"></div>
+                <span class="flex-shrink mx-4 text-slate-500 text-xs uppercase">Or email</span>
+                <div class="flex-grow border-t border-slate-700"></div>
+            </div>
+
+            <div id="auth-form" class="flex flex-col gap-3">
+                <input type="email" id="auth-email" placeholder="Email address" class="p-3 rounded-lg bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                <input type="password" id="auth-password" placeholder="Password (min 6 characters)" class="p-3 rounded-lg bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                <div id="auth-error" class="text-rose-400 text-xs h-4"></div>
+                <button id="register-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg transition text-sm">Create Account</button>
+                <button id="login-toggle-btn" class="text-xs text-slate-400 hover:text-indigo-300 transition mt-1">Already have an account? Log in</button>
+            </div>
+
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-slate-700"></div>
+                <span class="flex-shrink mx-4 text-slate-500 text-xs uppercase">Or</span>
+                <div class="flex-grow border-t border-slate-700"></div>
+            </div>
+
+            <button id="guest-btn" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-3 rounded-lg transition text-sm">Continue as Guest</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="mb-6 text-center">
+        <div class="flex justify-between items-center w-full max-w-7xl px-4 mb-2">
+            <span id="user-badge" class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300 hidden">Not Signed In</span>
+            <button id="sign-out-btn" class="text-xs bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white px-3 py-1.5 rounded-lg transition hidden">Sign Out</button>
+        </div>
+        <h1 class="text-4xl font-extrabold tracking-wide text-indigo-400">Multiplayer Chess & Retro Arcade</h1>
+        <p class="text-slate-400 text-sm mt-1">Play live chess, climb the leaderboard, or choose from 10 built-in mini-games while you wait!</p>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex flex-col xl:flex-row gap-8 w-full max-w-7xl justify-center items-center xl:items-start">
+
+        <!-- Game Section (Chess) -->
+        <div class="flex flex-col items-center bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700">
+            
+            <!-- Room Info / Controls -->
+            <div id="setup-screen" class="flex flex-col gap-4 w-72 sm:w-96 text-center">
+                <input type="text" id="player-name" placeholder="Enter your username" class="p-3 rounded-lg bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-indigo-500">
+                <button id="create-game-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg transition">Create New Game Room</button>
+                <div class="flex gap-2">
+                    <input type="text" id="room-id-input" placeholder="Enter Room ID" class="p-3 rounded-lg bg-slate-900 border border-slate-600 text-white flex-1 focus:outline-none focus:border-indigo-500">
+                    <button id="join-game-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-lg transition">Join</button>
+                </div>
+            </div>
+
+            <!-- Active Game Interface -->
+            <div id="game-screen" class="hidden flex flex-col items-center gap-4">
+                <div class="flex justify-between w-full text-sm text-slate-300 px-1">
+                    <span id="room-display" class="bg-slate-900 px-3 py-1 rounded border border-slate-700">Room: </span>
+                    <span id="turn-display" class="font-bold text-indigo-400">Turn: White</span>
+                </div>
+                
+                <!-- Chessboard Element -->
+                <div id="board" class="w-72 sm:w-96 shadow-lg rounded"></div>
+                
+                <div id="game-status" class="text-amber-400 font-semibold h-6"></div>
+                <button id="leave-room-btn" class="text-xs bg-rose-600/80 hover:bg-rose-600 text-white px-4 py-2 rounded transition">Leave Room</button>
+            </div>
+        </div>
+
+        <!-- Sidebar / Arcade & Leaderboard Section -->
+        <div class="flex flex-col gap-6 w-full max-w-md">
+            
+            <!-- 10-Game Arcade Hub -->
+            <div id="arcade-box" class="bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700 flex flex-col items-center">
+                <div class="flex justify-between items-center w-full mb-3 border-b border-slate-700 pb-2">
+                    <h2 class="text-lg font-bold text-indigo-400">🎮 10-Game Waiting Arcade</h2>
+                    <button id="back-to-hub-btn" class="hidden text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded transition">← All Games</button>
+                </div>
+
+                <!-- Game Selection Grid -->
+                <div id="arcade-menu" class="grid grid-cols-2 gap-2 w-full max-h-72 overflow-y-auto pr-1">
+                    <button onclick="launchGame(1)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">1. Target Clicker</button>
+                    <button onclick="launchGame(2)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">2. Number Guess</button>
+                    <button onclick="launchGame(3)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">3. Rock Paper Scissors</button>
+                    <button onclick="launchGame(4)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">4. Coin Flip Duel</button>
+                    <button onclick="launchGame(5)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">5. Reaction Timer</button>
+                    <button onclick="launchGame(6)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">6. Tic-Tac-Toe</button>
+                    <button onclick="launchGame(7)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">7. Dice Roller</button>
+                    <button onclick="launchGame(8)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">8. Password Cracker</button>
+                    <button onclick="launchGame(9)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">9. Color Matcher</button>
+                    <button onclick="launchGame(10)" class="bg-slate-900 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-lg text-xs font-semibold text-left transition">10. Slot Machine</button>
+                </div>
+
+                <!-- Active Mini-Game Display Stage -->
+                <div id="arcade-stage" class="hidden w-full bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center min-h-[180px] justify-center">
+                    <!-- Dynamic mini-game interface mounts here -->
+                </div>
+            </div>
+
+            <!-- Leaderboard Section -->
+            <div class="bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700">
+                <h2 class="text-xl font-bold text-indigo-400 mb-4 border-b border-slate-700 pb-2">🏆 Leaderboard</h2>
+                <ul id="leaderboard-list" class="flex flex-col gap-2 max-h-40 overflow-y-auto pr-1">
+                    <li class="text-slate-400 text-sm text-center py-4">Connecting to leaderboard...</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK Imports (Modular v10 via CDN) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, signInAnonymously, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAk7yb3znNj5u_c3KfQfWnNgI-1plIgYsA",
+            authDomain: "chessonline-8670e.firebaseapp.com",
+            databaseURL: "https://chessonline-8670e-default-rtdb.firebaseio.com",
+            projectId: "chessonline-8670e",
+            storageBucket: "chessonline-8670e.firebasestorage.app",
+            messagingSenderId: "974208402700",
+            appId: "1:974208402700:web:f4bcf88467142c4e143529",
+            measurementId: "G-4QXD7CQYP8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        // UI Modal Elements
+        const authModal = document.getElementById('auth-modal');
+        const guestBtn = document.getElementById('guest-btn');
+        const googleBtn = document.getElementById('google-btn');
+        const registerBtn = document.getElementById('register-btn');
+        const loginToggleBtn = document.getElementById('login-toggle-btn');
+        const authEmail = document.getElementById('auth-email');
+        const authPassword = document.getElementById('auth-password');
+        const authError = document.getElementById('auth-error');
+        const userBadge = document.getElementById('user-badge');
+        const signOutBtn = document.getElementById('sign-out-btn');
+        const playerNameInput = document.getElementById('player-name');
+
+        let isLoginMode = false;
+
+        // Toggle between Register and Login mode
+        loginToggleBtn.addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            registerBtn.innerText = isLoginMode ? "Log In" : "Create Account";
+            loginToggleBtn.innerText = isLoginMode ? "Need an account? Sign up" : "Already have an account? Log in";
+            authError.innerText = "";
+        });
+
+        // Continue as Guest Handler
+        guestBtn.addEventListener('click', () => {
+            signInAnonymously(auth).then(() => {
+                authModal.classList.add('hidden');
+            }).catch((error) => {
+                authError.innerText = error.message;
+            });
+        });
+
+        // Continue with Google Handler
+        googleBtn.addEventListener('click', () => {
+            signInWithPopup(auth, googleProvider).then((result) => {
+                authModal.classList.add('hidden');
+                if (!playerNameInput.value.trim() && result.user.displayName) {
+                    playerNameInput.value = result.user.displayName;
+                }
+            }).catch((error) => {
+                authError.innerText = error.message;
+            });
+        });
+
+        // Register or Login Handler
+        registerBtn.addEventListener('click', () => {
+            const email = authEmail.value.trim();
+            const password = authPassword.value.trim();
+
+            if (!email || !password) {
+                authError.innerText = "Please fill in both fields.";
+                return;
+            }
+
+            const authPromise = isLoginMode 
+                ? signInWithEmailAndPassword(auth, email, password)
+                : createUserWithEmailAndPassword(auth, email, password);
+
+            authPromise.then((userCredential) => {
+                authModal.classList.add('hidden');
+                if (!playerNameInput.value.trim()) {
+                    playerNameInput.value = userCredential.user.email.split('@')[0];
+                }
+            }).catch((error) => {
+                authError.innerText = error.message;
+            });
+        });
+
+        // Sign Out Handler
+        signOutBtn.addEventListener('click', () => {
+            signOut(auth).then(() => {
+                location.reload();
+            });
+        });
+
+        // Auth State Observer
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                authModal.classList.add('hidden');
+                userBadge.classList.remove('hidden');
+                signOutBtn.classList.remove('hidden');
+                if (user.isAnonymous) {
+                    userBadge.innerText = "Logged in as Guest";
+                } else if (user.providerData.some(p => p.providerId === 'google.com')) {
+                    userBadge.innerText = `Signed in: ${user.displayName || user.email} (Google)`;
+                } else {
+                    userBadge.innerText = `Signed in: ${user.email}`;
+                }
+                initLeaderboard();
+            } else {
+                authModal.classList.remove('hidden');
+                userBadge.classList.add('hidden');
+                signOutBtn.classList.add('hidden');
+            }
+        });
+
+        // Game State Variables
+        let board = null;
+        let game = new Chess();
+        let currentRoomId = null;
+        let playerRole = null; 
+        let playerName = "Anonymous";
+
+        // UI Elements
+        const setupScreen = document.getElementById('setup-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const roomIdInput = document.getElementById('room-id-input');
+        const roomDisplay = document.getElementById('room-display');
+        const turnDisplay = document.getElementById('turn-display');
+        const gameStatus = document.getElementById('game-status');
+        const leaderboardList = document.getElementById('leaderboard-list');
+        const arcadeBox = document.getElementById('arcade-box');
+        const arcadeMenu = document.getElementById('arcade-menu');
+        const arcadeStage = document.getElementById('arcade-stage');
+        const backToHubBtn = document.getElementById('back-to-hub-btn');
+
+        // ==========================================
+        // 10 MINI-GAMES COLLECTION LOGIC
+        // ==========================================
+        window.launchGame = function(id) {
+            arcadeMenu.classList.add('hidden');
+            arcadeStage.classList.remove('hidden');
+            backToHubBtn.classList.remove('hidden');
+            arcadeStage.innerHTML = "";
+
+            switch(id) {
+                case 1: renderTargetClicker(); break;
+                case 2: renderNumberGuess(); break;
+                case 3: renderRPS(); break;
+                case 4: renderCoinFlip(); break;
+                case 5: renderReactionTimer(); break;
+                case 6: renderTicTacToe(); break;
+                case 7: renderDiceRoller(); break;
+                case 8: renderPasswordCracker(); break;
+                case 9: renderColorMatcher(); break;
+                case 10: renderSlotMachine(); break;
+            }
+        };
+
+        backToHubBtn.addEventListener('click', () => {
+            arcadeStage.classList.add('hidden');
+            backToHubBtn.classList.add('hidden');
+            arcadeMenu.classList.remove('hidden');
+            arcadeStage.innerHTML = "";
+        });
+
+        // 1. Target Clicker
+        function renderTargetClicker() {
+            let score = 0, timeLeft = 10, active = false, timer = null;
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">1. Target Clicker</h3>
+                <div class="flex justify-between w-full text-xs text-slate-400 mb-2 px-2">
+                    <span>Score: <strong id="tc-score" class="text-emerald-400">0</strong></span>
+                    <span>Time: <strong id="tc-time" class="text-indigo-400">10s</strong></span>
+                </div>
+                <div id="tc-arena" class="relative w-full h-28 bg-slate-800 rounded border border-slate-700 overflow-hidden cursor-crosshair mb-2">
+                    <div id="tc-target" class="hidden absolute w-6 h-6 bg-indigo-500 rounded-full cursor-pointer flex items-center justify-center text-[10px]">🎯</div>
+                </div>
+                <button id="tc-btn" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-1.5 rounded font-bold transition">Start Game</button>
+            `;
+            const sEl = document.getElementById('tc-score'), tEl = document.getElementById('tc-time'), target = document.getElementById('tc-target'), arena = document.getElementById('tc-arena'), btn = document.getElementById('tc-btn');
+            
+            function move() {
+                target.style.left = Math.floor(Math.random() * (arena.clientWidth - 24)) + 'px';
+                target.style.top = Math.floor(Math.random() * (arena.clientHeight - 24)) + 'px';
+            }
+            target.onclick = () => { if(active) { score++; sEl.innerText = score; move(); } };
+            btn.onclick = () => {
+                score = 0; timeLeft = 10; active = true; sEl.innerText = score; tEl.innerText = timeLeft + 's';
+                btn.classList.add('hidden'); target.classList.remove('hidden'); move();
+                timer = setInterval(() => {
+                    timeLeft--; tEl.innerText = timeLeft + 's';
+                    if(timeLeft <= 0) {
+                        clearInterval(timer); active = false; target.classList.add('hidden');
+                        btn.innerText = `Play Again (Score: ${score})`; btn.classList.remove('hidden');
+                    }
+                }, 1000);
+            };
+        }
+
+        // 2. Number Guess
+        function renderNumberGuess() {
+            let targetNum = Math.floor(Math.random() * 50) + 1, attempts = 5;
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">2. Guess 1-50</h3>
+                <p id="ng-msg" class="text-xs text-slate-400 mb-2">Attempts left: 5</p>
+                <input type="number" id="ng-input" placeholder="Enter guess" class="w-full p-2 text-xs bg-slate-800 border border-slate-700 rounded mb-2 text-white text-center">
+                <button id="ng-btn" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-1.5 rounded font-bold transition w-full">Guess</button>
+            `;
+            const msg = document.getElementById('ng-msg'), input = document.getElementById('ng-input'), btn = document.getElementById('ng-btn');
+            btn.onclick = () => {
+                const val = parseInt(input.value);
+                if(isNaN(val)) return;
+                attempts--;
+                if(val === targetNum) {
+                    msg.innerHTML = `<span class="text-emerald-400 font-bold">Correct! You won!</span>`;
+                    btn.classList.add('hidden');
+                } else if(attempts <= 0) {
+                    msg.innerHTML = `<span class="text-rose-400 font-bold">Game Over! It was ${targetNum}.</span>`;
+                    btn.classList.add('hidden');
+                } else {
+                    msg.innerText = val > targetNum ? `Too high! Attempts left: ${attempts}` : `Too low! Attempts left: ${attempts}`;
+                }
+                input.value = '';
+            };
+        }
+
+        // 3. Rock Paper Scissors
+        function renderRPS() {
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">3. Rock Paper Scissors</h3>
+                <p id="rps-res" class="text-xs text-slate-400 mb-3">Choose your weapon:</p>
+                <div class="flex gap-2 w-full justify-center">
+                    <button onclick="playRPS('Rock')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded text-xs">✊ Rock</button>
+                    <button onclick="playRPS('Paper')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded text-xs">✋ Paper</button>
+                    <button onclick="playRPS('Scissors')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded text-xs">✌️ Scissors</button>
+                </div>
+            `;
+            window.playRPS = function(choice) {
+                const choices = ['Rock', 'Paper', 'Scissors'];
+                const comp = choices[Math.floor(Math.random() * 3)];
+                let res = "";
+                if(choice === comp) res = `Tie! Both chose ${comp}.`;
+                else if((choice==='Rock'&&comp==='Scissors')||(choice==='Paper'&&comp==='Rock')||(choice==='Scissors'&&comp==='Paper')) res = `<span class="text-emerald-400">You Win! AI chose ${comp}.</span>`;
+                else res = `<span class="text-rose-400">You Lose! AI chose ${comp}.</span>`;
+                document.getElementById('rps-res').innerHTML = res;
+            };
+        }
+
+        // 4. Coin Flip Duel
+        function renderCoinFlip() {
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">4. Coin Flip Duel</h3>
+                <p id="cf-res" class="text-xs text-slate-400 mb-3">Pick Heads or Tails</p>
+                <div class="flex gap-3">
+                    <button onclick="flipCoin('Heads')" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-2 rounded font-bold">Heads</button>
+                    <button onclick="flipCoin('Tails')" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-4 py-2 rounded font-bold">Tails</button>
+                </div>
+            `;
+            window.flipCoin = function(pick) {
+                const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+                const win = pick === result;
+                document.getElementById('cf-res').innerHTML = win ? `<span class="text-emerald-400 font-bold">Land on ${result}! You Won!</span>` : `<span class="text-rose-400 font-bold">Land on ${result}! You Lost!</span>`;
+            };
+        }
+
+        // 5. Reaction Timer
+        function renderReactionTimer() {
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">5. Reaction Timer</h3>
+                <div id="rt-box" class="w-full h-24 bg-rose-900/50 border border-rose-700 rounded flex items-center justify-center text-xs font-bold text-rose-300 cursor-pointer mb-2">Click to Start</div>
+            `;
+            const box = document.getElementById('rt-box');
+            let state = 'idle', startTime = 0, timeout = null;
+            box.onclick = () => {
+                if(state === 'idle') {
+                    state = 'waiting'; box.className = "w-full h-24 bg-amber-900/50 border border-amber-700 rounded flex items-center justify-center text-xs font-bold text-amber-300 cursor-pointer mb-2";
+                    box.innerText = "Wait for Green...";
+                    timeout = setTimeout(() => {
+                        state = 'ready'; startTime = Date.now(); box.className = "w-full h-24 bg-emerald-900/50 border border-emerald-700 rounded flex items-center justify-center text-xs font-bold text-emerald-300 cursor-pointer mb-2";
+                        box.innerText = "CLICK NOW!";
+                    }, Math.random() * 2000 + 1500);
+                } else if(state === 'waiting') {
+                    clearTimeout(timeout); state = 'idle'; box.className = "w-full h-24 bg-rose-900/50 border border-rose-700 rounded flex items-center justify-center text-xs font-bold text-rose-300 cursor-pointer mb-2";
+                    box.innerText = "Too early! Click to Retry";
+                } else if(state === 'ready') {
+                    const diff = Date.now() - startTime; state = 'idle'; box.className = "w-full h-24 bg-slate-800 border border-slate-700 rounded flex items-center justify-center text-xs font-bold text-indigo-400 cursor-pointer mb-2";
+                    box.innerText = `Reaction: ${diff}ms! Click to retry`;
+                }
+            };
+        }
+
+        // 6. Tic-Tac-Toe
+        function renderTicTacToe() {
+            let boardArr = ['', '', '', '', '', '', '', '', ''], turn = 'X', active = true;
+            let html = `<h3 class="text-sm font-bold text-indigo-300 mb-2">6. Tic-Tac-Toe</h3><div class="grid grid-cols-3 gap-1 w-36 h-36 mb-2">`;
+            for(let i=0; i<9; i++) html += `<button id="ttt-${i}" onclick="makeTTT(${i})" class="bg-slate-800 border border-slate-700 text-sm font-bold flex items-center justify-center h-full rounded"></button>`;
+            arcadeStage.innerHTML = html + `</div><button onclick="renderTicTacToe()" class="text-[10px] bg-slate-700 px-2 py-1 rounded">Reset</button>`;
+            
+            window.makeTTT = function(i) {
+                if(!active || boardArr[i] !== '') return;
+                boardArr[i] = turn;
+                document.getElementById(`ttt-${i}`).innerText = turn;
+                
+                const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+                let won = wins.some(w => boardArr[w[0]] && boardArr[w[0]] === boardArr[w[1]] && boardArr[w[0]] === boardArr[w[2]]);
+                if(won) { alert(`${turn} Wins!`); active = false; return; }
+                if(!boardArr.includes('')) { alert(`Draw!`); active = false; return; }
+                turn = turn === 'X' ? 'O' : 'X';
+            };
+        }
+
+        // 7. Dice Roller
+        function renderDiceRoller() {
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">7. Dice Roller</h3>
+                <div id="dice-res" class="text-2xl font-black text-indigo-400 mb-3">🎲 6</div>
+                <button onclick="rollDice()" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-1.5 rounded font-bold transition">Roll Dice</button>
+            `;
+            window.rollDice = function() {
+                const roll = Math.floor(Math.random() * 6) + 1;
+                document.getElementById('dice-res').innerText = `🎲 ${roll}`;
+            };
+        }
+
+        // 8. Password Cracker
+        function renderPasswordCracker() {
+            const secret = Math.floor(Math.random() * 900) + 100;
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">8. Crack 3-Digit Code</h3>
+                <p id="pw-hint" class="text-xs text-slate-400 mb-2">Hint: Code is between 100-999</p>
+                <input type="number" id="pw-input" placeholder="3-digit guess" class="w-full p-2 text-xs bg-slate-800 border border-slate-700 rounded mb-2 text-white text-center">
+                <button onclick="tryPW(${secret})" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-1.5 rounded font-bold transition w-full">Crack</button>
+            `;
+            window.tryPW = function(sec) {
+                const val = parseInt(document.getElementById('pw-input').value);
+                const hint = document.getElementById('pw-hint');
+                if(val === sec) hint.innerHTML = `<span class="text-emerald-400 font-bold">Unlocked! Code was ${sec}</span>`;
+                else hint.innerText = val > sec ? "Too high!" : "Too low!";
+            };
+        }
+
+        // 9. Color Matcher
+        function renderColorMatcher() {
+            const colors = ['Red', 'Blue', 'Green', 'Yellow'];
+            const target = colors[Math.floor(Math.random()*colors.length)];
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">9. Match Color: <span class="text-white underline">${target}</span></h3>
+                <div class="grid grid-cols-2 gap-2 w-full mb-2">
+                    <button onclick="pickColor('Red', '${target}')" class="bg-red-600 text-xs py-2 rounded font-bold">Red</button>
+                    <button onclick="pickColor('Blue', '${target}')" class="bg-blue-600 text-xs py-2 rounded font-bold">Blue</button>
+                    <button onclick="pickColor('Green', '${target}')" class="bg-emerald-600 text-xs py-2 rounded font-bold">Green</button>
+                    <button onclick="pickColor('Yellow', '${target}')" class="bg-amber-500 text-xs py-2 rounded font-bold text-black">Yellow</button>
+                </div>
+                <p id="cm-res" class="text-xs text-slate-400"></p>
+            `;
+            window.pickColor = function(c, t) {
+                document.getElementById('cm-res').innerHTML = c === t ? `<span class="text-emerald-400 font-bold">Correct!</span>` : `<span class="text-rose-400 font-bold">Wrong!</span>`;
+            };
+        }
+
+        // 10. Slot Machine
+        function renderSlotMachine() {
+            arcadeStage.innerHTML = `
+                <h3 class="text-sm font-bold text-indigo-300 mb-2">10. Slot Machine</h3>
+                <div id="slot-res" class="text-xl font-bold bg-slate-800 py-3 px-4 rounded border border-slate-700 mb-3 tracking-widest">🍒 🍋 🔔</div>
+                <button onclick="spinSlots()" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-4 py-1.5 rounded font-bold transition w-full">Spin</button>
+            `;
+            window.spinSlots = function() {
+                const items = ['🍒', '🍋', '🔔', '⭐', '💎'];
+                const a = items[Math.floor(Math.random()*items.length)];
+                const b = items[Math.floor(Math.random()*items.length)];
+                const c = items[Math.floor(Math.random()*items.length)];
+                const res = `${a} ${b} ${c}`;
+                let text = (a===b && b===c) ? `<span class="text-emerald-400">${res} - JACKPOT!</span>` : `<span class="text-slate-300">${res} - Try Again</span>`;
+                document.getElementById('slot-res').innerHTML = text;
+            };
+        }
+
+        // Initialize Leaderboard Listener
+        function initLeaderboard() {
+            const lbRef = ref(db, 'leaderboard');
+            onValue(lbRef, (snapshot) => {
+                leaderboardList.innerHTML = "";
+                const data = snapshot.val();
+                if (!data) {
+                    leaderboardList.innerHTML = `<li class="text-slate-400 text-sm text-center py-4">No wins recorded yet!</li>`;
+                    return;
+                }
+
+                const sortedPlayers = Object.entries(data).sort((a, b) => b[1].wins - a[1].wins);
+
+                sortedPlayers.forEach(([name, stats], index) => {
+                    const li = document.createElement('li');
+                    li.className = "flex justify-between items-center bg-slate-900 px-4 py-2 rounded-lg border border-slate-700 text-sm";
+                    li.innerHTML = `
+                        <span class="font-medium text-slate-200">#${index + 1} ${name}</span>
+                        <span class="bg-indigo-900/60 text-indigo-300 px-2 py-0.5 rounded font-bold">${stats.wins} Wins</span>
+                    `;
+                    leaderboardList.appendChild(li);
+                });
+            });
+        }
+
+        // Record a win for a player in Firebase
+        function recordWin(winnerName) {
+            if (!winnerName || winnerName === "Anonymous") return;
+            const playerRef = ref(db, `leaderboard/${winnerName}`);
+            get(playerRef).then((snapshot) => {
+                let currentWins = 0;
+                if (snapshot.exists()) {
+                    currentWins = snapshot.val().wins || 0;
+                }
+                set(playerRef, { wins: currentWins + 1 });
+            });
+        }
+
+        // Create Room Click
+        document.getElementById('create-game-btn').addEventListener('click', () => {
+            playerName = playerNameInput.value.trim() || "WhitePlayer";
+            currentRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+            playerRole = 'white';
+
+            const roomRef = ref(db, `rooms/${currentRoomId}`);
+            set(roomRef, {
+                fen: game.fen(),
+                whitePlayer: playerName,
+                blackPlayer: null,
+                status: 'Waiting for opponent...'
+            });
+
+            enterGameRoom();
+            listenToRoom();
+        });
+
+        // Join Room Click
+        document.getElementById('join-game-btn').addEventListener('click', () => {
+            const inputId = roomIdInput.value.trim().toUpperCase();
+            if (!inputId) {
+                alert("Please enter a valid Room ID");
+                return;
+            }
+            playerName = playerNameInput.value.trim() || "BlackPlayer";
+            currentRoomId = inputId;
+            playerRole = 'black';
+
+            const roomRef = ref(db, `rooms/${currentRoomId}`);
+            get(roomRef).then((snapshot) => {
+                if (snapshot.exists()) {
+                    update(roomRef, {
+                        blackPlayer: playerName,
+                        status: 'Game On!'
+                    });
+                    enterGameRoom();
+                    listenToRoom();
+                } else {
+                    alert("Room not found!");
+                }
+            });
+        });
+
+        // Switch UI screens
+        function enterGameRoom() {
+            setupScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            roomDisplay.innerText = `Room: ${currentRoomId}`;
+            
+            const config = {
+                position: 'start',
+                draggable: true,
+                orientation: playerRole === 'black' ? 'black' : 'white',
+                onDragStart: onDragStart,
+                onDrop: onDrop,
+                onSnapEnd: onSnapEnd
+            };
+            board = Chessboard('board', config);
+        }
+
+        // Leave Room
+        document.getElementById('leave-room-btn').addEventListener('click', () => {
+            location.reload();
+        });
+
+        // Chessboard logic handlers
+        function onDragStart(source, piece, position, orientation) {
+            if (game.game_over()) return false;
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
+            }
+            if ((game.turn() === 'w' && playerRole === 'black') ||
+                (game.turn() === 'b' && playerRole === 'white')) {
+                return false;
+            }
+        }
+
+        function onDrop(source, target) {
+            const move = game.move({
+                from: source,
+                to: target,
+                promotion: 'q'
+            });
+
+            if (move === null) return 'snapback';
+
+            const roomRef = ref(db, `rooms/${currentRoomId}`);
+            let gameStatusText = 'Game On!';
+            
+            if (game.in_checkmate()) {
+                const winner = game.turn() === 'w' ? 'Black' : 'White';
+                gameStatusText = `Checkmate! ${winner} wins!`;
+                recordWin(winner === 'White' ? game.whitePlayer : game.blackPlayer);
+            } else if (game.in_draw()) {
+                gameStatusText = 'Game drawn!';
+            }
+
+            update(roomRef, {
+                fen: game.fen(),
+                status: gameStatusText
+            });
+        }
+
+        function onSnapEnd() {
+            board.position(game.fen());
+        }
+
+        // Real-Time Listener for Room Updates
+        function listenToRoom() {
+            const roomRef = ref(db, `rooms/${currentRoomId}`);
+            onValue(roomRef, (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+
+                if (data.fen && data.fen !== game.fen()) {
+                    game.load(data.fen);
+                    board.position(data.fen);
+                }
+
+                turnDisplay.innerText = `Turn: ${game.turn() === 'w' ? 'White' : 'Black'}`;
+                gameStatus.innerText = data.status || '';
+                
+                if (data.whitePlayer && data.blackPlayer) {
+                    if (data.status === 'Waiting for opponent...') {
+                        update(roomRef, { status: 'Game On!' });
+                    }
+                    arcadeBox.classList.add('hidden');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
